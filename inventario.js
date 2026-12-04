@@ -141,3 +141,79 @@ const INVENTARIO_CASAS = {
     ]
   }
 };
+
+const CLAVE_MONEDA = "casamya_moneda";
+const TIPO_CAMBIO_MXN_POR_USD = 20;
+
+function obtenerMonedaConfig() {
+  try {
+    const guardada = localStorage.getItem(CLAVE_MONEDA);
+    return guardada === "USD" ? "USD" : "MXN";
+  } catch (e) {
+    return "MXN";
+  }
+}
+
+function guardarMonedaConfig(moneda) {
+  const valor = moneda === "USD" ? "USD" : "MXN";
+  try {
+    localStorage.setItem(CLAVE_MONEDA, valor);
+  } catch (e) {}
+  return valor;
+}
+
+function formatearPrecioEnMoneda(precioMxnTexto) {
+  const moneda = obtenerMonedaConfig();
+  const limpio = String(precioMxnTexto || "").replace(/[^0-9.]/g, "");
+  const montoMxn = parseFloat(limpio);
+
+  if (Number.isNaN(montoMxn)) {
+    return precioMxnTexto;
+  }
+
+  if (moneda === "USD") {
+    const montoUsd = Math.round(montoMxn / TIPO_CAMBIO_MXN_POR_USD);
+    return "$" + montoUsd.toLocaleString("en-US") + " USD";
+  }
+
+  return "$" + Math.round(montoMxn).toLocaleString("en-US") + " MXN";
+}
+
+function convertirPreciosEnTexto(texto) {
+  if (obtenerMonedaConfig() !== "USD") return texto;
+  return String(texto || "").replace(/\$([0-9,]+(?:\.[0-9]+)?)\s*MXN/gi, function (_, cifra) {
+    const num = parseFloat(cifra.replace(/,/g, ""));
+    if (Number.isNaN(num)) return _;
+    const usd = Math.round(num / TIPO_CAMBIO_MXN_POR_USD);
+    return "$" + usd.toLocaleString("en-US") + " USD";
+  });
+}
+
+const CLAVE_VISTAS_VISUALIZAR = "casamya_vistas_visualizar";
+
+function obtenerVistasVisualizar() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CLAVE_VISTAS_VISUALIZAR));
+    return raw && typeof raw === "object" ? raw : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function obtenerConteoVisualizar(idCasa) {
+  const vistas = obtenerVistasVisualizar();
+  const num = parseInt(vistas[idCasa], 10);
+  return Number.isNaN(num) ? 0 : num;
+}
+
+function registrarClickVisualizar(idCasa) {
+  if (!idCasa) return 0;
+  const vistas = obtenerVistasVisualizar();
+  const actual = obtenerConteoVisualizar(idCasa);
+  const nuevoTotal = actual + 1;
+  vistas[idCasa] = nuevoTotal;
+  try {
+    localStorage.setItem(CLAVE_VISTAS_VISUALIZAR, JSON.stringify(vistas));
+  } catch (e) {}
+  return nuevoTotal;
+}
